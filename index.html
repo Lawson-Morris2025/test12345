@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PiggyBank - Pocket Money Savings Tracker</title>
+    <!-- Tailwind CSS for modern premium UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font for perfect legibility -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons for clean dashboard elements -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom neon glassmorphism effects */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-glow-monzo {
+            box-shadow: 0 0 15px rgba(246, 114, 128, 0.2);
+        }
+        .neon-glow-metro {
+            box-shadow: 0 0 15px rgba(13, 148, 136, 0.2);
+        }
+        /* Keyframe animations for rich feedback */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+        .pulse-indicator {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between">
+
+    <div class="max-w-md mx-auto w-full flex-grow p-4 flex flex-col gap-5 pb-28">
+        
+        <!-- Header Section -->
+        <header class="flex justify-between items-center pt-2">
+            <div>
+                <span class="text-xs text-indigo-400 font-bold tracking-wider uppercase">Personal Financial Hub</span>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+                    <i class="fa-solid fa-piggy-bank text-indigo-500"></i> PiggyBank
+                </h1>
+            </div>
+            <!-- Notification Bell Panel -->
+            <button id="noti-toggle-btn" onclick="requestNotificationPermission()" class="relative p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500 transition-all group">
+                <i id="bell-icon" class="fa-solid fa-bell text-slate-400 group-hover:text-indigo-400 text-lg"></i>
+                <span id="bell-status-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-yellow-500 rounded-full pulse-indicator"></span>
+            </button>
+        </header>
+
+        <!-- Dynamic Saving Progress Bar -->
+        <div class="glass-panel rounded-2xl p-4 flex flex-col gap-2">
+            <div class="flex justify-between text-xs font-semibold">
+                <span class="text-slate-400">Total Savings Progress</span>
+                <span class="text-indigo-400" id="progress-percentage">0%</span>
+            </div>
+            <div class="w-full bg-slate-900 h-3 rounded-full overflow-hidden p-0.5 border border-white/5">
+                <div id="progress-bar-fill" class="bg-gradient-to-r from-teal-400 to-indigo-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 font-bold">
+                <span>START: £13.34</span>
+                <span id="progress-ratio">£13.34 / £280.57</span>
+                <span>GOAL: £280.57</span>
+            </div>
+        </div>
+
+        <!-- Total Combined Balance Card -->
+        <div class="glass-panel rounded-3xl p-6 relative overflow-hidden flex flex-col gap-1">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl"></div>
+            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Total Saved Projection</span>
+            <div class="flex items-baseline gap-2">
+                <span class="text-4xl font-black tracking-tight text-white">£<span id="dashboard-combined">13.34</span></span>
+                <span class="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-trend-up"></i> +<span id="dashboard-growth-pct">0</span>%
+                </span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-white/5">
+                <!-- Monzo Sub-Stat (Interest: 2.75% AER) -->
+                <div class="flex flex-col gap-1 border-r border-white/5 pr-2">
+                    <span class="text-[9px] text-slate-500 uppercase tracking-widest font-bold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Monzo (2.75% AER)
+                    </span>
+                    <span class="text-lg font-bold text-slate-200">£<span id="dashboard-monzo">13.34</span></span>
+                </div>
+                <!-- Metro Sub-Stat (Interest: 1.65% AER) -->
+                <div class="flex flex-col gap-1 pl-2">
+                    <span class="text-[9px] text-slate-500 uppercase tracking-widest font-bold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span> Metro (1.65% AER)
+                    </span>
+                    <span class="text-lg font-bold text-slate-200">£<span id="dashboard-metro">0.00</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Notification Settings Panel -->
+        <div class="glass-panel border-indigo-500/20 rounded-2xl p-5 flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400">
+                    <i class="fa-solid fa-gears text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white text-sm">Automated Schedule Preferences</h3>
+                    <p class="text-xs text-slate-400">Customize when your reminders trigger!</p>
+                </div>
+            </div>
+
+            <!-- Dynamic Settings Configurations -->
+            <div class="bg-slate-900/60 p-3 rounded-xl border border-white/5 flex flex-col gap-3">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-400 font-semibold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-rose-400"></span> Monzo Auto-Transfer:
+                    </span>
+                    <span class="text-white font-bold bg-rose-500/10 text-rose-400 px-2 py-0.5 rounded-md">20th of every Month</span>
+                </div>
+
+                <div class="flex justify-between items-center text-xs border-t border-white/5 pt-3">
+                    <span class="text-slate-400 font-semibold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-teal-400"></span> Metro Manual Reminder Day:
+                    </span>
+                    <select id="metro-reminder-day" onchange="updateMetroReminderDay(this.value)" class="bg-slate-900 border border-slate-700 text-teal-400 text-xs font-bold rounded-lg p-1 px-2 focus:ring-1 focus:ring-teal-500">
+                        <option value="1">1st of Month</option>
+                        <option value="10">10th of Month</option>
+                        <option value="15">15th of Month</option>
+                        <option value="25" selected>25th of Month</option>
+                        <option value="28">28th of Month</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="requestNotificationPermission()" class="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-indigo-600/15 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-lock-open"></i> Grant Alerts
+                </button>
+                <button onclick="triggerImmediateTestAlert()" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane animate-bounce"></i> Send Reminder
+                </button>
+            </div>
+
+            <!-- Delayed Alert Simulator -->
+            <div class="pt-2 border-t border-white/5 flex flex-col gap-2">
+                <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Lock-Screen Test</span>
+                <button onclick="scheduleDelayedAlert(5)" class="py-2 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-stopwatch text-slate-500"></i> Trigger alert in 5 seconds (Switch tabs to test!)
+                </button>
+            </div>
+        </div>
+
+        <!-- Interactive Monthly Roadmap -->
+        <div class="flex flex-col gap-3">
+            <div class="flex justify-between items-center px-1">
+                <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-400">12-Month Schedule</h2>
+                <span id="checked-count" class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded-full text-indigo-400 font-bold">0 / 24 Pots Saved</span>
+            </div>
+
+            <div class="flex flex-col gap-3" id="months-container">
+                <!-- Javascript will inject split-month cards dynamically here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Interactive Custom Native-Style In-App Notification Banner -->
+    <div id="interactive-notification" class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-sm bg-slate-900/95 border border-indigo-500/30 p-4 rounded-2xl flex flex-col gap-3 shadow-2xl shadow-indigo-900/30 transform -translate-y-48 opacity-0 transition-all duration-300 z-50">
+        <div class="flex gap-3 items-center">
+            <div class="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 text-base">
+                <i class="fa-solid fa-piggy-bank"></i>
+            </div>
+            <div class="flex-grow">
+                <h4 class="text-xs font-bold text-white">Savings Reminder! 🐷</h4>
+                <p class="text-[10px] text-slate-300 leading-normal" id="noti-banner-body">Loading notification contents...</p>
+            </div>
+            <button onclick="hideInteractiveNotification()" class="text-slate-500 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex gap-2 justify-end">
+            <button onclick="hideInteractiveNotification()" class="px-3 py-1.5 text-[10px] font-bold text-slate-400 hover:text-white transition-all">Later</button>
+            <button onclick="executeActionFromNotification()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-extrabold transition-all shadow-md shadow-indigo-600/20">
+                I've done it! 👍
+            </button>
+        </div>
+    </div>
+
+    <!-- Local Toast Alerts -->
+    <div id="toast-banner" class="fixed bottom-24 left-1/2 -translate-x-1/2 w-[90%] max-w-sm glass-panel border-indigo-500/30 p-4 rounded-2xl flex gap-3 items-center transform translate-y-24 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <div class="p-2 rounded-lg bg-indigo-500/20 text-indigo-400 text-sm">
+            <i class="fa-solid fa-circle-info"></i>
+        </div>
+        <div class="flex-grow">
+            <h4 class="text-xs font-bold text-white" id="toast-title">System Alert</h4>
+            <p class="text-[10px] text-slate-400" id="toast-body">Details will load here.</p>
+        </div>
+    </div>
+
+    <!-- Bottom Mobile Style Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-900/90 backdrop-blur-xl border-t border-white/5 p-4 flex justify-around items-center z-40">
+        <button onclick="scrollToTop()" class="flex flex-col items-center gap-1 text-indigo-400 transition-all">
+            <i class="fa-solid fa-chart-line text-lg"></i>
+            <span class="text-[9px] font-bold">Progress</span>
+        </button>
+        <button onclick="triggerImmediateTestAlert()" class="flex flex-col items-center gap-1 text-slate-500 hover:text-indigo-400 transition-all">
+            <i class="fa-solid fa-bell text-lg"></i>
+            <span class="text-[9px] font-bold">Simulate Alert</span>
+        </button>
+        <button onclick="resetSavingsData()" class="flex flex-col items-center gap-1 text-slate-500 hover:text-red-400 transition-all">
+            <i class="fa-solid fa-rotate-right text-lg"></i>
+            <span class="text-[9px] font-bold">Reset Tracker</span>
+        </button>
+    </nav>
+
+    <script>
+        const STARTING_MONZO_BALANCE = 13.34;
+        const MONTHLY_MONZO_DEPOSIT = 5.00;
+        const MONZO_AER = 0.0275;
+
+        const STARTING_METRO_BALANCE = 0.00;
+        const MONTHLY_METRO_DEPOSIT = 17.01;
+        const METRO_AER = 0.0165;
+
+        const monthsData = [
+            { id: 1, name: "July 2026", label: "Standard Month", year: 2026, monthIdx: 6 }, // 0-indexed month (July = 6)
+            { id: 2, name: "August 2026", label: "Standard Month", year: 2026, monthIdx: 7 },
+            { id: 3, name: "September 2026", label: "Standard Month", year: 2026, monthIdx: 8 },
+            { id: 4, name: "October 2026", label: "Almost there...", year: 2026, monthIdx: 9 },
+            { id: 5, name: "November 2026", label: "🎉 Birthday Cash Boost!", year: 2026, monthIdx: 10 },
+            { id: 6, name: "December 2026", label: "🎄 Christmas Cash Boost!", year: 2026, monthIdx: 11 },
+            { id: 7, name: "January 2027", label: "Starting strong!", year: 2027, monthIdx: 0 },
+            { id: 8, name: "February 2027", label: "Standard Month", year: 2027, monthIdx: 1 },
+            { id: 9, name: "March 2027", label: "Standard Month", year: 2027, monthIdx: 2 },
+            { id: 10, name: "April 2027", label: "Standard Month", year: 2027, monthIdx: 3 },
+            { id: 11, name: "May 2027", label: "Standard Month", year: 2027, monthIdx: 4 },
+            { id: 12, name: "June 2027", label: "Final Month Milestone!", year: 2027, monthIdx: 5 }
+        ];
+
+        // Default or saved settings
+        let metroReminderDay = parseInt(localStorage.getItem('piggy_metro_reminder_day')) || 25;
+        document.getElementById('metro-reminder-day').value = metroReminderDay;
+
+        // Structured userProgress state holding split deposit states
+        let userProgress = JSON.parse(localStorage.getItem('piggy_split_progress')) || {};
+
+        function checkAndApplyMonzoAutopay() {
+            const today = new Date();
+            const currentYear = today.getFullYear();
+            const currentMonthIdx = today.getMonth();
+            const currentDay = today.getDate();
+
+            monthsData.forEach((month) => {
+                // Initialize split progress if not present
+                if (!userProgress[month.id]) {
+                    userProgress[month.id] = { monzo: false, metro: false };
+                }
+
+                // Check if current calendar date is past or exact 20th of this scheduled month
+                const isPastOrCurrentMonth = 
+                    (currentYear > month.year) || 
+                    (currentYear === month.year && currentMonthIdx > month.monthIdx) ||
+                    (currentYear === month.year && currentMonthIdx === month.monthIdx && currentDay >= 20);
+
+                if (isPastOrCurrentMonth && !userProgress[month.id].monzo) {
+                    userProgress[month.id].monzo = true;
+                    console.log(`Monzo auto-saving verified and completed for ${month.name}.`);
+                }
+            });
+        }
+
+        function playCoinSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                
+                const osc1 = ctx.createOscillator();
+                const gain1 = ctx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(587.33, now); // D5
+                osc1.frequency.setValueAtTime(880.00, now + 0.08); // A5
+                
+                gain1.gain.setValueAtTime(0.08, now);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                
+                osc1.connect(gain1);
+                gain1.connect(ctx.destination);
+                
+                osc1.start(now);
+                osc1.stop(now + 0.35);
+            } catch (e) {
+                console.log("Audio contexts blocked by browser constraints.");
+            }
+        }
+
+        function calculateProjections() {
+            let projections = [];
+            let monzo_bal = STARTING_MONZO_BALANCE;
+            let metro_bal = STARTING_METRO_BALANCE;
+
+            monthsData.forEach((month) => {
+                const progressObj = userProgress[month.id] || { monzo: false, metro: false };
+
+                if (progressObj.monzo) {
+                    monzo_bal += MONTHLY_MONZO_DEPOSIT;
+                    let monzo_interest = monzo_bal * (MONZO_AER / 12);
+                    monzo_bal += monzo_interest;
+                }
+
+                if (progressObj.metro) {
+                    metro_bal += MONTHLY_METRO_DEPOSIT;
+                    let metro_interest = metro_bal * (METRO_AER / 12);
+                    metro_bal += metro_interest;
+                }
+
+                projections.push({
+                    id: month.id,
+                    name: month.name,
+                    label: month.label,
+                    monzo: monzo_bal,
+                    metro: metro_bal,
+                    combined: monzo_bal + metro_bal,
+                    monzoChecked: progressObj.monzo,
+                    metroChecked: progressObj.metro
+                });
+            });
+
+            return projections;
+        }
+
+        function renderUI() {
+            checkAndApplyMonzoAutopay();
+            const projections = calculateProjections();
+            const container = document.getElementById('months-container');
+            container.innerHTML = '';
+
+            let totalPotsDone = 0;
+            let currentCombined = STARTING_MONZO_BALANCE;
+            let currentMonzo = STARTING_MONZO_BALANCE;
+            let currentMetro = STARTING_METRO_BALANCE;
+
+            projections.forEach((proj) => {
+                if (proj.monzoChecked) {
+                    totalPotsDone++;
+                    currentMonzo = proj.monzo;
+                }
+                if (proj.metroChecked) {
+                    totalPotsDone++;
+                    currentMetro = proj.metro;
+                }
+                currentCombined = currentMonzo + currentMetro;
+
+                // UI indicators based on state
+                const cardBorder = (proj.monzoChecked && proj.metroChecked) 
+                    ? 'border-indigo-500/40 bg-indigo-950/20' 
+                    : (proj.monzoChecked || proj.metroChecked)
+                    ? 'border-slate-700/60 bg-slate-900/60'
+                    : 'border-white/5 bg-slate-900/40';
+
+                const pillColor = proj.name.includes('Birthday') ? 'bg-amber-500/20 text-amber-300' : (proj.name.includes('Christmas') ? 'bg-red-500/20 text-red-300' : 'bg-slate-800 text-slate-400');
+
+                const monthCard = `
+                    <div class="p-4 rounded-2xl border transition-all duration-300 flex flex-col gap-3 ${cardBorder}">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-white">${proj.name}</span>
+                                <span class="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase ${pillColor}">${proj.label}</span>
+                            </div>
+                            <span class="text-xs text-slate-400 font-bold">£${proj.combined.toFixed(2)}</span>
+                        </div>
+
+                        <!-- Split Bank Transfer Options -->
+                        <div class="grid grid-cols-2 gap-2 mt-1">
+                            <!-- Monzo Pot Option -->
+                            <div onclick="toggleMonzoManual(${proj.id})" class="p-2.5 rounded-xl border flex flex-col gap-1 cursor-pointer transition-all ${proj.monzoChecked ? 'bg-rose-950/15 border-rose-500/30' : 'bg-slate-950/20 border-white/5 hover:border-slate-700'}">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-extrabold text-rose-400 uppercase tracking-wider">Monzo Pot</span>
+                                    <span class="text-[9px] font-bold ${proj.monzoChecked ? 'text-emerald-400' : 'text-yellow-400'}">
+                                        ${proj.monzoChecked ? '⚡ Auto-Saved' : '⏳ Pending 20th'}
+                                    </span>
+                                </div>
+                                <div class="flex justify-between items-end mt-1">
+                                    <span class="text-xs text-slate-300 font-semibold">£${MONTHLY_MONZO_DEPOSIT.toFixed(2)}</span>
+                                    <i class="fa-solid ${proj.monzoChecked ? 'fa-circle-check text-rose-500' : 'fa-circle-notch text-slate-600 animate-spin'} text-xs"></i>
+                                </div>
+                            </div>
+
+                            <!-- Metro Pot Option -->
+                            <div onclick="toggleMetroManual(${proj.id})" class="p-2.5 rounded-xl border flex flex-col gap-1 cursor-pointer transition-all ${proj.metroChecked ? 'bg-teal-950/15 border-teal-500/30' : 'bg-slate-950/20 border-white/5 hover:border-slate-700'}">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-extrabold text-teal-400 uppercase tracking-wider">Metro Young</span>
+                                    <span class="text-[9px] font-bold ${proj.metroChecked ? 'text-emerald-400' : 'text-slate-500'}">
+                                        ${proj.metroChecked ? '👍 Deposited' : `⏳ Remind on ${metroReminderDay}th`}
+                                    </span>
+                                </div>
+                                <div class="flex justify-between items-end mt-1">
+                                    <span class="text-xs text-slate-300 font-semibold">£${MONTHLY_METRO_DEPOSIT.toFixed(2)}</span>
+                                    <i class="fa-solid ${proj.metroChecked ? 'fa-circle-check text-teal-500' : 'fa-circle-plus text-slate-500'} text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += monthCard;
+            });
+
+            // Update Dashboards and Progress Metrics
+            document.getElementById('dashboard-combined').innerText = currentCombined.toFixed(2);
+            document.getElementById('dashboard-monzo').innerText = currentMonzo.toFixed(2);
+            document.getElementById('dashboard-metro').innerText = currentMetro.toFixed(2);
+            document.getElementById('checked-count').innerText = `${totalPotsDone} / 24 Pots Saved`;
+
+            let growthPct = ((currentCombined - STARTING_MONZO_BALANCE) / STARTING_MONZO_BALANCE) * 100;
+            document.getElementById('dashboard-growth-pct').innerText = growthPct.toFixed(0);
+
+            const finalGoal = 280.57;
+            let progressPct = ((currentCombined - STARTING_MONZO_BALANCE) / (finalGoal - STARTING_MONZO_BALANCE)) * 100;
+            if (progressPct < 0) progressPct = 0;
+            if (progressPct > 100) progressPct = 100;
+            document.getElementById('progress-bar-fill').style.width = `${progressPct}%`;
+            document.getElementById('progress-percentage').innerText = `${progressPct.toFixed(0)}%`;
+            document.getElementById('progress-ratio').innerText = `£${currentCombined.toFixed(2)} / £${finalGoal.toFixed(2)}`;
+
+            localStorage.setItem('piggy_split_progress', JSON.stringify(userProgress));
+            updateNotificationStatusUI();
+        }
+
+        function updateMetroReminderDay(val) {
+            metroReminderDay = parseInt(val);
+            localStorage.setItem('piggy_metro_reminder_day', metroReminderDay);
+            showToast("Reminder Preference Updated", `We'll now prompt you on the ${metroReminderDay}th of each month for Metro!`);
+            renderUI();
+        }
+
+        function toggleMonzoManual(id) {
+            if (!userProgress[id]) userProgress[id] = { monzo: false, metro: false };
+            userProgress[id].monzo = !userProgress[id].monzo;
+            if (userProgress[id].monzo) {
+                playCoinSound();
+                showToast("Monzo Verified", "Marked Monzo pot transfer as complete.");
+            }
+            renderUI();
+        }
+
+        function toggleMetroManual(id) {
+            if (!userProgress[id]) userProgress[id] = { monzo: false, metro: false };
+            userProgress[id].metro = !userProgress[id].metro;
+            if (userProgress[id].metro) {
+                playCoinSound();
+                showToast("Metro Deposit Confirmed", `Successfully logged £${MONTHLY_METRO_DEPOSIT.toFixed(2)} into Metro Young Savers.`);
+            }
+            renderUI();
+        }
+
+        function resetSavingsData() {
+            showToast("System Reset Requested", "Tap here to wipe all your logged data history.", true);
+        }
+
+        function forceWipeData() {
+            userProgress = {};
+            localStorage.removeItem('piggy_split_progress');
+            renderUI();
+            showToast("Data Reset Complete", "Timeline history has been restored to default starting balances.");
+        }
+
+        function updateNotificationStatusUI() {
+            const badge = document.getElementById('permission-badge');
+            const bellDot = document.getElementById('bell-status-dot');
+            const bellIcon = document.getElementById('bell-icon');
+
+            if (!("Notification" in window)) {
+                if (badge) {
+                    badge.innerText = "Unsupported";
+                    badge.className = "text-[10px] px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold uppercase";
+                }
+                bellDot.style.display = 'none';
+                return;
+            }
+
+            if (Notification.permission === "granted") {
+                if (badge) {
+                    badge.innerText = "Alerts Active";
+                    badge.className = "text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold uppercase";
+                }
+                bellDot.className = "absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-500 rounded-full";
+                bellIcon.className = "fa-solid fa-bell text-indigo-400 text-lg";
+            } else if (Notification.permission === "denied") {
+                if (badge) {
+                    badge.innerText = "Blocked";
+                    badge.className = "text-[10px] px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold uppercase";
+                }
+                bellDot.className = "absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full";
+                bellIcon.className = "fa-solid fa-bell-slash text-slate-500 text-lg";
+            } else {
+                if (badge) {
+                    badge.innerText = "Tap to Setup";
+                    badge.className = "text-[10px] px-2.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 font-bold uppercase";
+                }
+                bellDot.className = "absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-yellow-400 rounded-full pulse-indicator";
+            }
+        }
+
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                showToast("System Alert", "Your browser doesn't support system notifications. We'll fall back to app popups!");
+                return;
+            }
+
+            Notification.requestPermission().then(permission => {
+                updateNotificationStatusUI();
+                if (permission === "granted") {
+                    showToast("Alerts Active", "System reminders granted! Click 'Send Reminder' to test.");
+                    playCoinSound();
+                } else {
+                    showToast("Alerts Blocked", "Permissions blocked. Please grant access in browser settings.");
+                }
+            });
+        }
+
+        function getNextPendingMetroMonth() {
+            const projections = calculateProjections();
+            return projections.find(p => !p.metroChecked) || null;
+        }
+
+        function executeActionFromNotification() {
+            const pending = getNextPendingMetroMonth();
+            if (pending) {
+                toggleMetroManual(pending.id);
+                hideInteractiveNotification();
+            } else {
+                showToast("Completed!", "All pending Metro transfers are fully up to date!");
+            }
+        }
+
+        function triggerImmediateTestAlert() {
+            const today = new Date();
+            const pending = getNextPendingMetroMonth();
+            if (!pending) {
+                showToast("All Saved!", "You are fully up to date on all savings!");
+                return;
+            }
+
+            let title = "";
+            let body = "";
+
+            if (today.getDate() >= 20) {
+                // Monzo is already completed for the month
+                title = "Metro Savings Reminder! Ⓜ️";
+                body = `Your Monzo has auto-saved! ⚡ Now don't forget to manually put £17.01 in Metro for ${pending.name}. Click to log!`;
+            } else {
+                // Before 20th
+                title = "Monthly Savings Due! 🐷";
+                body = `Metro is ready for £17.01. (Monzo will auto-save £5.00 on the 20th!). Click to log Metro!`;
+            }
+
+            // 1. System Push Notification
+            if ("Notification" in window && Notification.permission === "granted") {
+                try {
+                    const notification = new Notification(title, {
+                        body: body,
+                        icon: "https://placehold.co/128x128/0d9488/ffffff?text=%"
+                    });
+
+                    notification.onclick = function(event) {
+                        event.preventDefault();
+                        window.focus();
+                        executeActionFromNotification();
+                        notification.close();
+                    };
+                } catch (e) {
+                    console.error("Local notification generation error:", e);
+                }
+            }
+
+            // 2. Fallback / Synchronous In-App Notification Overlay
+            showInteractiveNotification(body, title);
+        }
+
+        function scheduleDelayedAlert(seconds) {
+            showToast("Delayed Alert Programmed", `Exit the tab now! Triggering simulated remind alert in ${seconds} seconds.`);
+            setTimeout(() => {
+                triggerImmediateTestAlert();
+            }, seconds * 1000);
+        }
+
+        function showInteractiveNotification(bodyText, titleText = "Savings Reminder! 🐷") {
+            const alertBanner = document.getElementById('interactive-notification');
+            alertBanner.querySelector('h4').innerText = titleText;
+            document.getElementById('noti-banner-body').innerText = bodyText;
+            
+            alertBanner.classList.remove('-translate-y-48', 'opacity-0');
+            alertBanner.classList.add('translate-y-0', 'opacity-100');
+        }
+
+        function hideInteractiveNotification() {
+            const alertBanner = document.getElementById('interactive-notification');
+            alertBanner.classList.add('-translate-y-48', 'opacity-0');
+            alertBanner.classList.remove('translate-y-0', 'opacity-100');
+        }
+
+        let toastTimeout;
+        function showToast(title, body, isConfirmation = false) {
+            const banner = document.getElementById('toast-banner');
+            const titleEl = document.getElementById('toast-title');
+            const bodyEl = document.getElementById('toast-body');
+
+            titleEl.innerText = title;
+            bodyEl.innerText = body;
+
+            if (isConfirmation) {
+                bodyEl.innerHTML = `${body} <br><button onclick="forceWipeData()" class="mt-2 py-1 px-3 bg-red-600 hover:bg-red-500 text-white font-extrabold text-[10px] rounded-lg transition-all">Yes, Wipe My History</button>`;
+                banner.classList.add('pointer-events-auto');
+            } else {
+                banner.classList.remove('pointer-events-auto');
+            }
+
+            banner.classList.remove('translate-y-24', 'opacity-0');
+            banner.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            if (!isConfirmation) {
+                toastTimeout = setTimeout(() => {
+                    hideToast();
+                }, 5000);
+            }
+        }
+
+        function hideToast() {
+            const banner = document.getElementById('toast-banner');
+            banner.classList.add('translate-y-24', 'opacity-0');
+            banner.classList.remove('translate-y-0', 'opacity-100');
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onload = function() {
+            renderUI();
+            setTimeout(() => {
+                showToast("Welcome Back!", "Monzo auto-saving on the 20th is active. Tap setting icons to adjust dates.");
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
